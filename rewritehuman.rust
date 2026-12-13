@@ -1,0 +1,65 @@
+use std::fmt;
+
+#[derive(Debug)]
+enum Burnout {
+    NoCoffee,
+    Monday,
+}
+
+impl fmt::Display for Burnout {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        match self {
+            Burnout::NoCoffee => write!(f, "coffee not found"),
+            Burnout::Monday => write!(f, "it is Monday"),
+        }
+    }
+}
+
+impl std::error::Error for Burnout {}
+
+struct Memory(String);
+
+struct Human {
+    energy: u8,
+    sleep_debt_hours: i64,
+    coffee: u8,
+    memories: Vec<Memory>,
+}
+
+impl Human {
+    fn new() -> Self {
+        Human { energy: 10, sleep_debt_hours: 0, coffee: 2, memories: Vec::new() }
+    }
+
+    fn live_day(&mut self, is_monday: bool) -> Result<(), Burnout> {
+        if self.coffee == 0 {
+            return Err(Burnout::NoCoffee);
+        }
+        self.coffee -= 1;
+        self.energy = self.energy.saturating_add(40);
+        self.sleep_debt_hours += 1;
+        self.memories
+            .push(Memory("embarrassing thing from 2014".into()));
+        if is_monday {
+            return Err(Burnout::Monday);
+        }
+        Ok(())
+    }
+}
+
+impl Drop for Human {
+    fn drop(&mut self) {
+        println!(
+            "Dropped. {} memories freed, {}h sleep debt unpaid.",
+            self.memories.len(),
+            self.sleep_debt_hours
+        );
+    }
+}
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let mut me = Human::new();
+    me.live_day(false)?;
+    me.live_day(true)?; // Error: it is Monday
+    Ok(())
+}
